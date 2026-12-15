@@ -68,8 +68,6 @@ body.game-expanded .game-view{position:fixed;inset:0;z-index:10000;width:100%;he
 #connection-dismiss{font-size:22px}
 #connect-browser{color:var(--ink)}
 #menu-diagnostics{display:none!important}
-.newtab-footer{flex-wrap:wrap;gap:10px;padding-right:110px}
-.newtab-footer button svg{width:15px;height:15px}
 @media(max-width:1000px){
   .newtab-content{width:min(600px,calc(100% - 200px));margin-left:max(24px,calc((100% - 600px - 96px) / 2))}
   .games-view{padding-right:110px}
@@ -77,14 +75,12 @@ body.game-expanded .game-view{position:fixed;inset:0;z-index:10000;width:100%;he
 @media(max-height:560px){
   .portal-dock{padding:5px;gap:0;border-radius:20px}
   .portal-dock hr{margin:2px auto}
-  .newtab-top{padding-right:104px}
 }
 @media(max-width:600px){
   .portal-dock{right:8px;width:62px;padding:6px;border-radius:20px}
   .portal-dock button{flex-basis:52px;font-size:9.5px;border-radius:14px}
   .portal-dock svg{width:22px;height:22px}
   #connection-dot{right:9px;top:8px}
-  .newtab-footer{padding-right:84px}
   .newtab-content{width:calc(100% - 100px);margin-left:18px}
   .games-view{padding-right:84px}
   .game-card{padding:14px;gap:14px}
@@ -99,7 +95,8 @@ body.game-expanded .game-view{position:fixed;inset:0;z-index:10000;width:100%;he
 .active-note{margin-top:-6px;color:var(--ink)}
 
 /* announcements (notice.json) */
-.announce-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 9px;border-radius:999px;background:var(--soft);color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;margin-left:auto;margin-right:16px}
+.announce-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 9px;border-radius:999px;background:var(--soft);color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;max-width:100%;min-width:0}
+.announce-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .announce-chip svg{width:15px;height:15px}
 .announce-dialog{width:min(460px,calc(100% - 32px));text-align:center}
 .announce-dialog .announce-icon{width:54px;height:54px;margin:2px auto 10px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--accent)}
@@ -110,4 +107,60 @@ body.game-expanded .game-view{position:fixed;inset:0;z-index:10000;width:100%;he
 .announce-dialog .announce-link{display:inline-block;color:var(--accent);margin-bottom:14px}
 .announce-dialog button.primary{display:inline-flex;align-items:center;gap:8px;justify-content:center;min-width:140px}
 .announce-dialog button.primary svg{width:17px;height:17px}
-@media(max-width:640px){.announce-chip{margin-right:0}}
+
+/* home screen: everything that used to sit in the four corners now lives in the top-left one */
+.newtab-top{justify-content:flex-start;padding:18px 24px}
+.home-corner{display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:min(560px,calc(100% - 110px));min-width:0}
+.corner-icon{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--muted);flex-shrink:0;transition:color .15s,border-color .15s,transform .15s}
+.corner-icon:hover{color:var(--ink);border-color:color-mix(in srgb,var(--accent) 60%,var(--line));transform:translateY(-1px)}
+.corner-icon svg{width:17px;height:17px}
+.catch-ring{position:absolute;inset:-1px;border-radius:50%;border:2px solid var(--accent);pointer-events:none;opacity:0}
+.home-corner #engine-status{min-width:0;padding:7px 13px 7px 11px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:18px;max-width:100%}
+.home-corner #engine-status::before{display:inline-block;margin-right:8px;vertical-align:1px}
+
+/* sites dropdown in the rail */
+.rail-chevron{position:absolute;right:3px;top:50%;margin-top:-6px;width:12px!important;height:12px!important;stroke:currentColor!important;stroke-width:2.6!important;opacity:.7;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.rail-toggle[aria-expanded=true]{color:var(--ink);background:var(--hover)}
+.rail-toggle[aria-expanded=true] .rail-chevron{transform:rotate(180deg)}
+.rail-toggle[aria-expanded=true]>svg:first-child{color:var(--accent)}
+.rail-group{display:grid;grid-template-rows:0fr;flex-shrink:0;transition:grid-template-rows .38s cubic-bezier(.2,.85,.25,1),margin .38s}
+.rail-group.open{grid-template-rows:1fr;margin:2px 0}
+.rail-group-inner{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:2px;border-radius:16px;background:color-mix(in srgb,var(--surface2) 70%,transparent);transition:padding .38s;padding:0 3px}
+.rail-group.open .rail-group-inner{padding:3px}
+.rail-group .site-link{flex:0 0 56px;opacity:0;transform:translateY(-8px) scale(.85);transition:opacity .2s,transform .2s,background .15s,color .15s;transition-delay:0s}
+.rail-group.open .site-link{opacity:1;transform:none;transition:opacity .28s,transform .38s cubic-bezier(.3,1.5,.5,1),background .15s,color .15s;transition-delay:calc(.06s + var(--i) * .05s),calc(.06s + var(--i) * .05s),0s,0s}
+.rail-group .site-link svg{width:22px;height:22px}
+
+/* movies placeholder until the site is chosen */
+.site-placeholder{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:24px;color:var(--muted)}
+.site-placeholder svg{width:54px;height:54px;color:var(--accent);margin-bottom:8px;stroke:none;animation:hb-bob 3.2s ease-in-out infinite}
+.site-placeholder h2{color:var(--ink);font-size:24px;font-weight:600;margin:0}
+.site-placeholder p{margin:0;font-size:14.5px}
+
+/* patch notes */
+.patch-dialog{width:min(470px,calc(100% - 32px));padding:26px 26px 22px;overflow:auto}
+.patch-dialog::backdrop{transition:opacity .5s ease}
+.patch-dialog.closing::backdrop{opacity:0}
+.patch-head h2{font-size:24px;font-weight:600;margin:6px 0 2px}
+.patch-date{margin:0 0 16px;color:var(--muted);font-size:13px}
+.patch-list{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+.patch-list section{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:color-mix(in srgb,var(--surface2) 45%,transparent)}
+.patch-list section+section{opacity:.75}
+.patch-list h3{margin:0 0 6px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+.patch-list h3 small{font-weight:500;color:var(--muted);font-size:12px}
+.patch-list ul{margin:0;padding-left:18px;line-height:1.55;font-size:14px}
+.patch-list li::marker{color:var(--accent)}
+.patch-dialog .primary{display:block;width:100%;font-size:15px}
+@media(max-width:600px){
+  .newtab-top{padding:14px 14px 0}
+  .home-corner{max-width:calc(100% - 78px)}
+  .home-corner #engine-status{font-size:11.5px;padding:6px 11px 6px 9px}
+  .portal-dock .rail-chevron{right:1px}
+  .rail-group .site-link{flex-basis:54px}
+}
+@media(max-height:560px){.rail-group .site-link{flex-basis:40px}}
+.patch-highlight{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--accent);color:var(--on-accent)}
+.patch-highlight svg{width:44px;height:44px;flex-shrink:0;stroke:none;animation:hb-bob 3.2s ease-in-out infinite}
+.patch-highlight div{display:flex;flex-direction:column;gap:2px;text-align:left}
+.patch-highlight strong{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.patch-highlight span{font-size:14px;opacity:.85}

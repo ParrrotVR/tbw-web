@@ -147,7 +147,11 @@ async function saveAndCloseGame() {
     throw error;
   } finally { button.disabled = false; button.textContent = 'Save & close'; }
 }
+// MOVIES: placeholder until the movies site is picked. Put its address here, for example
+// 'https://example.com/'; while it is empty, Movies shows a "Movies are on the way" panel.
+const MOVIES_URL = 'https://catflix.mov/';
 const sites = {
+  movies: { title: 'Movies', url: MOVIES_URL },
   gnmath: { title: 'gn-math', url: 'https://unpkg.com/snoopylearning@1.0.0/index.svg' },
   truffled: { title: 'truffled', url: 'https://spanish-class.scottbaptist.com' },
   lucide: { title: 'lucide', url: 'https://s3.amazonaws.com/mathhub/index.html' },
@@ -156,9 +160,12 @@ const sites = {
 function openSite(id) {
   const site = sites[id], frame = $('#site-frame');
   if (!site) return;
-  if (frame.dataset.site !== id) { frame.dataset.site = id; frame.src = site.url; }
+  const placeholder = !site.url;
+  $('#site-placeholder').hidden = !placeholder;
+  frame.hidden = placeholder; $('#site-reload').hidden = placeholder; $('#site-external').hidden = placeholder;
+  if (!placeholder && frame.dataset.site !== id) { frame.dataset.site = id; frame.src = site.url; }
   $('#site-title').textContent = site.title;
-  $('#site-external').href = site.url;
+  if (!placeholder) $('#site-external').href = site.url;
   view('site');
 }
 // Some launchers measure themselves before the frame has a size and only re-measure
@@ -170,6 +177,29 @@ $('#site-frame').addEventListener('load', () => {
 document.querySelectorAll('[data-site]').forEach(button => button.addEventListener('click', () => openSite(button.dataset.site)));
 $('#site-home').addEventListener('click', () => view('browser'));
 $('#site-reload').addEventListener('click', () => { const frame = $('#site-frame'); if (frame.dataset.site) frame.src = sites[frame.dataset.site].url; });
+// The four outside sites sit in a dropdown on the rail; it remembers whether it was left open.
+{
+  const toggle = $('#sites-toggle'), group = $('#rail-sites');
+  const setOpen = open => {
+    group.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    group.querySelectorAll('button').forEach(button => { button.tabIndex = open ? 0 : -1; });
+    try { localStorage.setItem('harbor:rail-sites', open ? 'open' : 'closed'); } catch {}
+  };
+  let open = false; try { open = localStorage.getItem('harbor:rail-sites') === 'open'; } catch {}
+  setOpen(open);
+  toggle.addEventListener('click', () => {
+    setOpen(!group.classList.contains('open'));
+    // keep the opened list in view when the rail has to scroll (short screens)
+    if (group.classList.contains('open')) setTimeout(() => group.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 380);
+  });
+}
+// The status pill can be cut short on small screens, so keep the full text in its tooltip.
+{
+  const status = $('#engine-status');
+  const sync = () => { status.title = status.textContent; };
+  sync(); new MutationObserver(sync).observe(status, { childList: true, characterData: true, subtree: true });
+}
 import('./retire.mjs').then(module => module.retireOldReleases()).catch(() => {});
 $('#view-browser').addEventListener('click', () => view('browser'));
 $('#view-games').addEventListener('click', () => view('games'));
@@ -220,7 +250,7 @@ function openConnection() {
   connectionFields();
   if (!dialog.open) dialog.showModal();
 }
-for (const id of ['connect-browser', 'connection-button']) $('#' + id).addEventListener('click', openConnection);
+$('#connection-button').addEventListener('click', openConnection);
 window.addEventListener('harbor:connect-needed', openConnection);
 $('#relay-backup-remove').addEventListener('click', () => { saveBackupRelay(null); showBackup(); });
 $('#relay-backup-promote').addEventListener('click', async () => {
@@ -294,6 +324,115 @@ if (window !== top) {
   });
 }
 
+// Patch notes. The newest entry goes first; its id decides whether the notes pop up, so
+// give each release a new id. They open once per new id, before any announcement, and
+// "thanks" sends the card flying back into the notes button in the home corner.
+const PATCH_NOTES = [
+  { id: '2026-12-15', date: 'December 15, 2026',
+    highlight: { title: 'movies are here', text: 'hit Movies on the side bar', icon: 'rail-movies' },
+    items: [
+      'cleaned up the home screen',
+      'sites are in a dropdown on the side bar now',
+      'patch notes',
+    ] },
+];
+let patchGate = Promise.resolve();
+{
+  const dialog = $('#patch-dialog'), button = $('#patch-notes-button');
+  const list = $('#patch-list');
+  PATCH_NOTES.forEach((release, index) => {
+    if (index === 0 && release.highlight) {
+      const big = document.createElement('div'); big.className = 'patch-highlight';
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); icon.setAttribute('aria-hidden', 'true');
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', './icons.svg#' + release.highlight.icon); icon.append(use);
+      const copy = document.createElement('div');
+      const title = document.createElement('strong'); title.textContent = release.highlight.title;
+      const text = document.createElement('span'); text.textContent = release.highlight.text;
+      copy.append(title, text); big.append(icon, copy); list.append(big);
+    }
+    const section = document.createElement('section');
+    const heading = document.createElement('h3');
+    heading.textContent = index === 0 ? 'This update' : 'Earlier';
+    if (index) { const when = document.createElement('small'); when.textContent = release.date; heading.append(when); }
+    const items = document.createElement('ul');
+    for (const text of release.items) { const item = document.createElement('li'); item.textContent = text; items.append(item); }
+    section.append(heading, items); list.append(section);
+  });
+  $('#patch-date').textContent = 'harbor · ' + PATCH_NOTES[0].date;
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const target = () => { const rect = button.getBoundingClientRect(); return rect.width && button.offsetParent ? rect : null; };
+  // translate/scale that puts the dialog's box exactly over the notes button
+  const intoButton = (from, to) => `translate(${to.left + to.width / 2 - (from.left + from.width / 2)}px, ${to.top + to.height / 2 - (from.top + from.height / 2)}px) scale(${to.width / from.width}, ${to.height / from.height})`;
+  let closing = null, release = () => {};
+  // One timeline per direction: the card, its contents and the backdrop all share the same
+  // clock, and on closing the button takes over the very frame the card lands on it.
+  const OPEN_MS = 480, CLOSE_MS = 650;
+  const contents = (keyframes, duration) => [...dialog.children].map(el => el.animate(keyframes, { duration, fill: 'forwards' }));
+  const backdrop = (visible, duration) => { dialog.style.setProperty('--patch-fade', duration + 'ms'); dialog.classList.toggle('closing', !visible); };
+  function open(fromButton) {
+    if (dialog.open) return;
+    const calmNow = calm();
+    if (!calmNow) backdrop(false, 0);
+    dialog.showModal();
+    if (calmNow) return;
+    const from = dialog.getBoundingClientRect(), to = fromButton ? target() : null;
+    requestAnimationFrame(() => backdrop(true, OPEN_MS));
+    const card = to
+      ? dialog.animate([{ transform: intoButton(from, to), borderRadius: '50%' }, { transform: 'none', borderRadius: '22px' }], { duration: OPEN_MS, easing: 'cubic-bezier(.2,.85,.25,1)' })
+      : dialog.animate([{ transform: 'translateY(18px) scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: OPEN_MS, easing: 'cubic-bezier(.2,.85,.25,1)' });
+    // text appears only once the card is nearly full size
+    const text = contents([{ opacity: 0 }, { opacity: 0, offset: to ? 0.55 : 0.2 }, { opacity: 1 }], OPEN_MS);
+    card.finished.then(() => text.forEach(animation => animation.cancel()), () => {});
+  }
+  function close() {
+    if (closing || !dialog.open) return closing;
+    try { localStorage.setItem('harbor:patch-seen', PATCH_NOTES[0].id); } catch {}
+    closing = (async () => {
+      const to = target();
+      if (to && !calm()) {
+        const from = dialog.getBoundingClientRect(), into = intoButton(from, to);
+        const land = Math.round(CLOSE_MS * 0.8);   // when the card reaches the button
+        const text = contents([{ opacity: 1 }, { opacity: 0, offset: 0.18 }, { opacity: 0 }], CLOSE_MS);
+        backdrop(false, CLOSE_MS);
+        // the card flies in, then melts into the button instead of vanishing
+        const flight = dialog.animate([
+          { transform: 'none', borderRadius: '22px', opacity: 1, easing: 'cubic-bezier(.3,0,.4,1)' },
+          { transform: 'translateY(-6px) scale(.97)', borderRadius: '24px', opacity: 1, offset: 0.12, easing: 'cubic-bezier(.55,0,.2,1)' },
+          { transform: into, borderRadius: '50%', opacity: 1, offset: 0.8, easing: 'ease-out' },
+          { transform: into + ' scale(.55)', borderRadius: '50%', opacity: 0 },
+        ], { duration: CLOSE_MS, fill: 'forwards' });
+        // started on the same clock as the flight, so the pulse and rings hit exactly on landing
+        button.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 520, delay: land, easing: 'cubic-bezier(.3,.7,.4,1)' });
+        for (const [index, lag] of [0, 110].entries()) {
+          const ring = document.createElement('span'); ring.className = 'catch-ring'; button.append(ring);
+          ring.animate([{ transform: 'scale(1)', opacity: 0 }, { transform: 'scale(1.25)', opacity: index ? 0.5 : 0.8, offset: 0.15 }, { transform: 'scale(2.3)', opacity: 0 }],
+            { duration: 760, delay: land + lag, easing: 'cubic-bezier(.2,.6,.35,1)', fill: 'both' }).finished.finally(() => ring.remove());
+        }
+        try { await flight.finished; } catch {}
+        dialog.close(); flight.cancel(); text.forEach(animation => animation.cancel());
+      } else dialog.close();
+      dialog.classList.remove('closing');
+      closing = null; release();
+    })();
+    return closing;
+  }
+  $('#patch-ok').addEventListener('click', close);
+  button.addEventListener('click', () => open(true));
+  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+  // a click on the backdrop also flies back into the button (runs before the shared handler)
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) { event.stopImmediatePropagation(); close(); }
+  }, true);
+  let seen = null; try { seen = localStorage.getItem('harbor:patch-seen'); } catch {}
+  if (seen !== PATCH_NOTES[0].id && !new URLSearchParams(location.search).has('target')) {
+    patchGate = new Promise(resolve => { release = resolve; });
+    // let the home screen settle first so the card has somewhere to fly back to
+    setTimeout(() => open(false), 450);
+  }
+}
+
 // Announcements: notice.json lives on its own "notice" branch, outside Harbor's releases, so a
 // message (for example "the server is running out of data") can change without a new
 // version. It pops up once per message id; the chip on the home screen reopens it.
@@ -320,6 +459,6 @@ if (window !== top) {
     $('#announce-chip-text').textContent = String(notice.short || notice.title || 'Notice');
     $('#announce-chip').hidden = false;
     let seen = null; try { seen = localStorage.getItem('harbor:notice-seen'); } catch {}
-    if (seen !== String(notice.id)) show();
+    if (seen !== String(notice.id)) patchGate.then(show);
   })();
 }
