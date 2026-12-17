@@ -48,6 +48,8 @@ export function relayAccess(env = process.env) {
     }
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     if ((req.path === '/api/health' || req.path === '/api/egress') && req.method === 'GET' && !origin) return next();
+    // usage pings come from harbor pages without a key; only an allowed origin gets here
+    if (req.path === '/api/hello' && req.method === 'POST' && origin) return next();
     if (keyAllowed(req.headers['x-harbor-key'])) return next();
     if (!open) return res.status(401).type('text').send('Harbor access key required');
     if (req.path === '/http/' && !httpBudget(clientId(req))) return res.status(429).type('text').send('Too many requests from this device. Wait a minute and try again.');

@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $source = Split-Path -Parent $PSScriptRoot
 $data = Join-Path $env:LOCALAPPDATA 'Harbor Server'
 $port = 8787
-$harborLink = 'https://cdn.jsdelivr.net/gh/ParrrotVR/tbw-web@launch/index.svg'
+$harborLink = 'https://cdn.jsdelivr.net/gh/ParrrotVR/maple-desk-c930@launch/index.svg'
 New-Item -ItemType Directory -Force $data | Out-Null
 # The relay runs from its own copy, so its downloaded parts never land in the project folder.
 $relay = Join-Path $data 'relay'

@@ -15,6 +15,7 @@ import { createSocketBridge } from './src/socket-bridge.mjs';
 import { decodeProxyPath } from './public/navigation.mjs';
 import { createHttpBridge, fetchWithFallback } from './src/http-bridge.mjs';
 import { buildId } from './src/build-id.mjs';
+import { createUsageStats } from './src/usage-stats.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -109,6 +110,17 @@ export async function startLab({ port = 4173, fixturePort = 4174, host = '127.0.
     })() };
     res.json(await egress.result);
   });
+  // Anonymous usage counts: harbor pages post {d, v, t, f} as text/plain (no preflight).
+  // /api/hello needs no key (the middleware still checks the origin); /api/stats does.
+  const usage = createUsageStats();
+  app.post('/api/hello', (req, res) => {
+    let body = '';
+    req.setEncoding('utf8');
+    req.on('data', chunk => { body += chunk; if (body.length > 512) req.destroy(); });
+    req.on('end', () => { try { usage.record(JSON.parse(body)); } catch {} res.sendStatus(204); });
+  });
+  app.get('/api/stats', (_req, res) => res.json(usage.summary()));
+  app.get('/stats', (_req, res) => res.sendFile(path.join(root, 'public/stats.html')));
   app.post('/http/', httpBridge.handle);
   const vendorCache = { setHeaders(res) { res.setHeader('Cache-Control', 'public, max-age=86400'); } };
   app.use('/scramjet', express.static(path.join(root, 'node_modules/@mercuryworkshop/scramjet/dist'), vendorCache));
@@ -148,6 +160,7 @@ export async function startLab({ port = 4173, fixturePort = 4174, host = '127.0.
   return {
     server, origin, fixtureOrigin,
     async close() {
+      await Promise.race([usage.save(), new Promise(resolve => setTimeout(resolve, 5000))]);
       httpBridge.close();
       sockets.close();
       for (const socket of activeSockets) socket.destroy();

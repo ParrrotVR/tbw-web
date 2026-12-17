@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>harbor stats</title>
+<style>
+:root{--page:#0e2738;--surface:#14344a;--surface2:#1b4058;--line:rgba(240,230,210,.12);--ink:#f3eada;--muted:#97aebb;--accent:#ff6b3d;--sea:#58c4bb;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:30px;font-weight:650;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 22px;font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.tile b{display:block;font-size:34px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile span{color:var(--muted);font-size:13px}
+h2{font-size:15px;font-weight:600;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+h2 small{color:var(--muted);font-weight:400;font-size:12.5px}
+.chart{position:relative;height:190px;display:flex;align-items:flex-end;gap:2px;padding-top:8px;border-bottom:1px solid var(--line)}
+.bar{flex:1;height:100%;display:flex;align-items:flex-end;cursor:default}
+.bar i{display:block;width:100%;min-height:2px;background:var(--sea);border-radius:4px 4px 0 0;opacity:.85}
+.bar:hover i,.bar:focus i{opacity:1;outline:2px solid var(--ink);outline-offset:1px}
+.bar:focus{outline:0}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;margin-top:6px}
+.tip{position:absolute;pointer-events:none;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12.5px;white-space:nowrap;transform:translate(-50%,-100%);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.tip b{display:block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.row{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:10px;margin:7px 0;font-size:13.5px}
+.row .track{height:10px;border-radius:0 4px 4px 0;background:transparent}
+.row .track i{display:block;height:100%;background:var(--sea);border-radius:0 4px 4px 0;min-width:2px}
+.row span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.empty{color:var(--muted);font-size:13px}
+details{margin-top:12px;color:var(--muted)}
+summary{cursor:pointer;font-size:13px}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+form{display:flex;gap:10px;flex-wrap:wrap;max-width:460px}
+input{flex:1;min-width:200px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--page);color:var(--ink);font:13px ui-monospace,Consolas,monospace}
+button{padding:11px 20px;border-radius:999px;border:0;background:var(--accent);color:#2a0f05;font:600 14px inherit;cursor:pointer}
+.ghost{background:none;color:var(--muted);border:1px solid var(--line);padding:6px 12px;font-size:12px}
+#error{color:#ffb39a;margin-top:10px}
+@media(max-width:640px){.tiles,.grid2{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.tile b{font-size:28px}}
+</style></head>
+<body><main>
+<h1>harbor stats</h1>
+<p class="sub" id="sub">Anonymous counts: one random id per device, no names or IP addresses.</p>
+<section id="login" class="card" hidden>
+  <h2>Enter your Harbor access key</h2>
+  <form id="key-form"><input id="key" type="password" autocomplete="off" placeholder="HARBOR_ACCESS_KEY" required><button>Show stats</button></form>
+  <p id="error" hidden></p>
+</section>
+<section id="stats" hidden>
+  <div class="tiles">
+    <div class="card tile"><b id="t-today">–</b><span>people today</span></div>
+    <div class="card tile"><b id="t-week">–</b><span>last 7 days</span></div>
+    <div class="card tile"><b id="t-month">–</b><span>last 30 days</span></div>
+    <div class="card tile"><b id="t-all">–</b><span>all time</span></div>
+  </div>
+  <div class="card">
+    <h2>People per day <small>last 30 days · UTC</small></h2>
+    <div class="chart" id="chart"></div>
+    <div class="axis"><span id="axis-start"></span><span id="axis-end"></span></div>
+    <details><summary>Show as table</summary><table><thead><tr><th>Day</th><th>People</th><th>New</th><th>Opens</th></tr></thead><tbody id="table"></tbody></table></details>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>What people open <small>last 30 days</small></h2><div id="uses"></div></div>
+    <div class="card"><h2>Versions <small>people active in the last 7 days</small></h2><div id="versions"></div></div>
+  </div>
+  <p class="sub" style="margin-top:16px"><span id="stored"></span> · <button class="ghost" id="forget" type="button">Forget key on this device</button></p>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const NAMES = { browse: 'websites', games: 'games page', tbw: 'TBW', gd: 'Geometry Dash', movies: 'movies', gnmath: 'gn-math', truffled: 'truffled', lucide: 'lucide', bull33: 'bull-33' };
+const short = date => new Date(date + 'T12:00:00Z').toLocaleDateString([], { month: 'short', day: 'numeric', timeZone: 'UTC' });
+function rows(target, entries, label) {
+  target.replaceChildren();
+  if (!entries.length) { target.innerHTML = '<p class="empty">Nothing yet.</p>'; return; }
+  const max = Math.max(...entries.map(([, n]) => n));
+  for (const [key, count] of entries) {
+    const row = document.createElement('div'); row.className = 'row';
+    const name = document.createElement('span'); name.textContent = label(key);
+    const track = document.createElement('div'); track.className = 'track'; const fill = document.createElement('i'); fill.style.width = (count / max * 100) + '%'; track.append(fill);
+    const value = document.createElement('span'); value.textContent = count;
+    row.append(name, track, value); target.append(row);
+  }
+}
+function render(s) {
+  $('t-today').textContent = s.people.today; $('t-week').textContent = s.people.week; $('t-month').textContent = s.people.month; $('t-all').textContent = s.people.allTime;
+  $('sub').textContent = `Anonymous counts since ${short(s.since)}: one random id per device, no names or IP addresses.`;
+  $('stored').textContent = s.stored === 'memory only' ? 'Not saved yet: counts reset when the server sleeps (set the gist token in Render)' : 'Saved to your private gist';
+  const chart = $('chart'); chart.replaceChildren();
+  const max = Math.max(1, ...s.daily.map(d => d.people));
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true;
+  for (const d of s.daily) {
+    const bar = document.createElement('div'); bar.className = 'bar'; bar.tabIndex = 0;
+    bar.setAttribute('aria-label', `${short(d.date)}: ${d.people} people, ${d.newPeople} new, ${d.opens} opens`);
+    const fill = document.createElement('i'); fill.style.height = (d.people / max * 100) + '%'; bar.append(fill);
+    const show = () => { tip.innerHTML = ''; const b = document.createElement('b'); b.textContent = `${d.people} ${d.people === 1 ? 'person' : 'people'}`; tip.append(b, `${short(d.date)} · ${d.newPeople} new · ${d.opens} opens`); tip.hidden = false; tip.style.left = (bar.offsetLeft + bar.offsetWidth / 2) + 'px'; tip.style.top = (fill.offsetTop + 2) + 'px'; };
+    bar.addEventListener('pointerenter', show); bar.addEventListener('focus', show);
+    bar.addEventListener('pointerleave', () => { tip.hidden = true; }); bar.addEventListener('blur', () => { tip.hidden = true; });
+    chart.append(bar);
+  }
+  chart.append(tip);
+  $('axis-start').textContent = short(s.daily[0].date); $('axis-end').textContent = 'today';
+  $('table').replaceChildren(...s.daily.slice().reverse().map(d => { const tr = document.createElement('tr'); for (const v of [short(d.date), d.people, d.newPeople, d.opens]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); } return tr; }));
+  rows($('uses'), Object.entries(s.uses).sort((a, b) => b[1] - a[1]), key => NAMES[key] || key);
+  rows($('versions'), Object.entries(s.versions).sort((a, b) => b[0].localeCompare(a[0])), key => key);
+}
+async function load(key) {
+  const response = await fetch('/api/stats', { headers: { 'X-Harbor-Key': key }, cache: 'no-store' });
+  if (response.status === 401) throw new Error('That key was not accepted.');
+  if (!response.ok) throw new Error('The server answered ' + response.status + '.');
+  render(await response.json());
+  $('login').hidden = true; $('stats').hidden = false;
+}
+$('key-form').addEventListener('submit', async event => {
+  event.preventDefault(); $('error').hidden = true;
+  const key = $('key').value.trim();
+  try { await load(key); localStorage.setItem('harbor-stats-key', key); } catch (error) { $('error').textContent = error.message; $('error').hidden = false; }
+});
+$('forget').addEventListener('click', () => { localStorage.removeItem('harbor-stats-key'); location.reload(); });
+const saved = localStorage.getItem('harbor-stats-key');
+if (saved) load(saved).catch(() => { $('login').hidden = false; }); else $('login').hidden = false;
+</script>
+</body></html>

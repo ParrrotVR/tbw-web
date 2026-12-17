@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Harbor relay: one-step setup on a fresh Ubuntu server (DigitalOcean, Oracle, any VPS).
 #
-#   curl -fsSL https://raw.githubusercontent.com/ParrrotVR/tbw-web/portal/relay/host/setup-server.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/ParrrotVR/maple-desk-c930/portal/relay/host/setup-server.sh | sudo bash
 #
 # Optional settings (put them before "bash", e.g. "... | sudo HARBOR_DOMAIN=relay.example.com bash"):
 #   HARBOR_DOMAIN=name   use your own domain (point its DNS A record at this server first).
@@ -16,8 +16,8 @@ fail() { printf '\n\033[1;31m%s\033[0m\n' "$*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || fail "Run this as root (add sudo before bash)."
 command -v apt-get >/dev/null || fail "This script needs Ubuntu or Debian."
 
-REPO_TARBALL="https://codeload.github.com/ParrrotVR/tbw-web/tar.gz/refs/heads/portal"
-HARBOR_LINK="https://cdn.jsdelivr.net/gh/ParrrotVR/tbw-web@launch/index.svg"
+REPO_TARBALL="https://codeload.github.com/ParrrotVR/maple-desk-c930/tar.gz/refs/heads/portal"
+HARBOR_LINK="https://cdn.jsdelivr.net/gh/ParrrotVR/maple-desk-c930@launch/index.svg"
 APP=/opt/harbor-relay
 CONF=/etc/harbor-relay
 PORT=8787
